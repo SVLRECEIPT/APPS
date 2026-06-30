@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a2630" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="SVL Receipts" />
+  <title>SVL — Receipt Archives</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Background leaf corner images (decorative only) -->
+  <img class="leaf leaf-tl" src="https://media.base44.com/images/public/6a3e87d32ac1d9e061783c66/3d6cea168_image.png" alt="" aria-hidden="true" />
+  <img class="leaf leaf-tr" src="https://media.base44.com/images/public/6a3e87d32ac1d9e061783c66/f67623ab3_image.png" alt="" aria-hidden="true" />
+  <img class="leaf leaf-bl" src="https://media.base44.com/images/public/6a3e87d32ac1d9e061783c66/2f7b14105_image.png" alt="" aria-hidden="true" />
+  <img class="leaf leaf-br" src="https://media.base44.com/images/public/6a3e87d32ac1d9e061783c66/3e905788c_image.png" alt="" aria-hidden="true" />
+
+  <!-- Toast notification container -->
+  <div id="toast-container" aria-live="polite"></div>
+
+  <!-- Full-screen image zoom overlay -->
+  <div class="zoom-overlay" id="zoom-overlay" role="dialog" aria-modal="true" aria-label="Receipt image full view">
+    <button class="zoom-close-btn" id="zoom-close-btn" aria-label="Close image">Close</button>
+    <img id="zoom-img" src="" alt="Receipt full resolution" />
+  </div>
+
+  <!-- Processing / loading overlay -->
+  <div class="loading-overlay" id="loading-overlay" aria-live="assertive">
+    <div class="loading-spinner"></div>
+    <div class="loading-label" id="loading-label">Processing...</div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN: LOGIN
+  ============================================================ -->
+  <div class="screen" id="screen-login">
+    <div class="login-card">
+
+      <div class="login-logo-wrap">
+        <img
+          class="login-logo-img"
+          src="https://media.base44.com/images/public/6a3e87d32ac1d9e061783c66/8178ded63_image.png"
+          alt="SVL Company Logo"
+          onerror="this.style.display='none'"
+        />
+        <div class="login-brand-name">Receipt Archives</div>
+        <div class="login-brand-sub">Sammy's Visionary Landscape</div>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="login-username">Username</label>
+          <input
+            class="field-input"
+            id="login-username"
+            type="text"
+            placeholder="Enter your username"
+            autocapitalize="none"
+            autocorrect="off"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="login-password">Password</label>
+          <div class="password-wrap">
+            <input
+              class="field-input"
+              id="login-password"
+              type="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+              style="padding-right: 52px;"
+            />
+            <button type="button" class="password-toggle" id="pw-toggle" onclick="togglePasswordVisibility()">Show</button>
+          </div>
+        </div>
+
+        <div class="remember-row">
+          <input type="checkbox" id="remember-me" checked />
+          <label for="remember-me">Keep me signed in on this device</label>
+        </div>
+
+        <div class="login-error" id="login-error"></div>
+
+        <button type="submit" class="btn-login">Sign In</button>
+      </form>
+
+      <div class="login-footer">SVL Receipt Archives &nbsp;&middot;&nbsp; Secure Internal Access</div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCREEN: MAIN APPLICATION
+  ============================================================ -->
+  <div class="screen" id="screen-app">
+
+    <!-- Global application header -->
+    <header class="app-header" role="banner">
+      <div class="header-brand">
+        <img
+          class="header-logo"
+          src="https://media.base44.com/images/public/6a3e87d32ac1d9e061783c66/8178ded63_image.png"
+          alt="SVL"
+          onerror="this.style.display='none'"
+        />
+        <span class="header-title">Receipt Archives</span>
+        <span class="header-role-badge" id="header-role-badge">Worker</span>
+      </div>
+      <div class="header-right">
+        <span class="pending-indicator" id="pending-indicator"></span>
+        <span class="header-username" id="header-username"></span>
+        <button class="btn-signout" onclick="handleLogout()">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Tab navigation bar -->
+    <nav class="tab-nav" id="tab-nav" role="navigation" aria-label="Main navigation"></nav>
+
+    <!-- Page content container -->
+    <main id="page-container" role="main">
+
+      <!-- ── PAGE: DASHBOARD ── -->
+      <div class="page" id="page-dashboard">
+        <div class="stats-grid" id="stats-grid"></div>
+
+        <div class="dashboard-grid">
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Expenses by Job</span>
+              <span class="card-subtitle">Approved receipts only</span>
+            </div>
+            <div class="card-body" id="chart-by-job"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Expenses by Category</span>
+            </div>
+            <div class="card-body" id="chart-by-category"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Tax Summary by Job</span>
+              <span class="card-subtitle">Approved receipts only</span>
+            </div>
+            <div class="card-body" id="chart-tax-by-job"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Worker Submission Counts</span>
+            </div>
+            <div class="card-body" id="chart-workers"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Recent Activity</span>
+            </div>
+            <div class="card-body" id="recent-activity"></div>
+          </div>
+
+        </div>
+        <div class="page-bottom-pad"></div>
+      </div>
+
+      <!-- ── PAGE: SUBMIT RECEIPT ── -->
+      <div class="page" id="page-submit">
+        <div class="submit-wrapper">
+
+          <!-- Submit success confirmation (shown after submit) -->
+          <div class="submit-success" id="submit-success">
+            <div class="success-checkmark" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1d6b4f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div class="success-title">Receipt Submitted</div>
+            <div class="success-subtitle" id="success-subtitle">Your receipt has been sent for accountant review.</div>
+            <div class="success-detail-box" id="success-detail-box"></div>
+            <button class="btn btn-primary" style="width:100%;padding:14px;font-size:15px;" onclick="resetSubmitForm()">Submit Another Receipt</button>
+          </div>
+
+          <!-- Main submit form card -->
+          <div class="card" id="submit-form-card">
+            <div class="card-header">
+              <span class="card-title">Submit a Receipt</span>
+            </div>
+            <div class="card-body">
+
+              <!-- Photo capture / upload -->
+              <div class="field-group">
+                <label class="field-label">Receipt Photo</label>
+                <div class="photo-drop-zone" id="photo-drop-zone"
+                     onclick="triggerFileInput()"
+                     ondragover="handleDragOver(event)"
+                     ondragleave="handleDragLeave(event)"
+                     ondrop="handleFileDrop(event)">
+                  <div id="drop-zone-idle">
+                    <div class="drop-zone-title">Tap to photograph or upload receipt</div>
+                    <div class="drop-zone-subtitle">Supports iPhone camera, Android camera, JPG, PNG, PDF</div>
+                  </div>
+                  <div class="photo-preview-wrap" id="photo-preview-wrap">
+                    <img id="photo-preview-img" src="" alt="Receipt preview" />
+                    <button class="photo-remove-btn" id="photo-remove-btn" onclick="removePhoto(event)" type="button" aria-label="Remove photo">Remove</button>
+                  </div>
+                </div>
+                <input
+                  type="file"
+                  id="file-input"
+                  accept="image/*"
+                  capture="environment"
+                  style="display:none;"
+                  onchange="handleFileInputChange(event)"
+                />
+                <div class="photo-action-row">
+                  <button class="btn btn-outline btn-sm" type="button" onclick="openCamera()">Open Camera</button>
+                  <button class="btn btn-outline btn-sm" type="button" onclick="triggerFileInput()">Choose File</button>
+                </div>
+                <!-- Live camera feed -->
+                <video id="camera-feed" autoplay playsinline muted aria-label="Camera preview"></video>
+                <div class="camera-controls" id="camera-controls">
+                  <button class="btn btn-primary btn-sm" type="button" onclick="captureFromCamera()">Capture Photo</button>
+                  <button class="btn btn-outline btn-sm" type="button" onclick="stopCamera()">Cancel Camera</button>
+                  <button class="btn btn-sm" id="torch-btn" type="button" onclick="toggleTorch()">Flashlight</button>
+                </div>
+              </div>
+
+              <!-- OCR processing status -->
+              <div class="ocr-status" id="ocr-status">
+                <div class="ocr-dots">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="ocr-label" id="ocr-label">Reading receipt text...</div>
+              </div>
+
+              <!-- OCR extraction result preview -->
+              <div id="ocr-result-panel"></div>
+
+              <!-- Job assignment -->
+              <div class="field-group">
+                <label class="field-label">Assign to Job <span class="required-mark">Required</span></label>
+                <div class="job-chip-grid" id="job-chip-grid"></div>
+              </div>
+
+              <!-- Receipt detail fields (OCR pre-fills these) -->
+              <div class="field-group">
+                <label class="field-label">Vendor / Store Name</label>
+                <input class="field-input" id="f-vendor" type="text" placeholder="Store name" />
+              </div>
+
+              <div class="field-row-two">
+                <div class="field-group">
+                  <label class="field-label">Total Amount</label>
+                  <input class="field-input" id="f-total" type="number" step="0.01" min="0" placeholder="0.00" inputmode="decimal" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Tax Amount</label>
+                  <input class="field-input" id="f-tax" type="number" step="0.01" min="0" placeholder="0.00" inputmode="decimal" />
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Receipt Date</label>
+                <input class="field-input" id="f-date" type="date" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Expense Category</label>
+                <select class="field-input field-select" id="f-category">
+                  <option value="">Select a category...</option>
+                  <option>Materials</option>
+                  <option>Rental / Miscellaneous</option>
+                  <option>Overhead</option>
+                  <option>Overhead / Admin</option>
+                  <option>Fuel</option>
+                  <option>Tools / Equipment</option>
+                  <option>Subcontractor</option>
+                  <option>Review Required</option>
+                </select>
+              </div>
+
+              <!-- Line items list -->
+              <div class="field-group">
+                <label class="field-label">Line Items</label>
+                <div id="line-items-list"></div>
+                <button class="btn btn-outline btn-sm" type="button" onclick="addLineItem()" style="width:100%;margin-top:6px;">Add Item</button>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Notes <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:10px;color:var(--muted);">(optional)</span></label>
+                <textarea class="field-input" id="f-notes" rows="2" placeholder="Additional context or notes..."></textarea>
+              </div>
+
+              <!-- Suggested routing action -->
+              <div class="suggested-action-box" id="suggested-action-box">
+                <div class="suggested-action-label">Suggested Action</div>
+                <div class="suggested-action-value" id="suggested-action-value"></div>
+              </div>
+
+              <button
+                class="btn btn-primary"
+                id="submit-btn"
+                onclick="submitReceipt()"
+                style="width:100%;padding:14px;font-size:15px;margin-top:14px;"
+                disabled
+              >
+                Submit Receipt
+              </button>
+
+            </div>
+          </div>
+        </div>
+        <div class="page-bottom-pad"></div>
+      </div>
+
+      <!-- ── PAGE: MY RECEIPTS (worker view) ── -->
+      <div class="page" id="page-my-receipts">
+        <div class="search-wrap">
+          <input class="search-input" type="search" placeholder="Search my receipts..." oninput="filterMyReceipts(this.value)" autocomplete="off" />
+        </div>
+        <div class="filter-row" id="my-filter-row"></div>
+        <div class="receipt-list" id="my-receipt-list"></div>
+        <div class="page-bottom-pad"></div>
+      </div>
+
+      <!-- ── PAGE: REVIEW QUEUE (admin view) ── -->
+      <div class="page" id="page-queue">
+        <div class="search-wrap">
+          <input class="search-input" type="search" placeholder="Search receipts..." oninput="filterQueue(this.value)" autocomplete="off" />
+        </div>
+        <div class="filter-row" id="queue-filter-row"></div>
+
+        <div class="admin-two-column" id="admin-two-column">
+          <!-- Left: receipt list -->
+          <div class="queue-list-col" id="queue-list"></div>
+
+          <!-- Right: detail panel -->
+          <div class="detail-col" id="detail-col">
+            <div class="detail-panel" id="detail-panel">
+              <div class="detail-handle"></div>
+              <div id="detail-content">
+                <div class="empty-state">
+                  <div class="empty-state-icon" aria-hidden="true">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
+                  </div>
+                  <h3>Select a receipt</h3>
+                  <p>Click any receipt in the list to review its details</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="page-bottom-pad"></div>
+      </div>
+
+      <!-- ── PAGE: APPROVED RECEIPTS ── -->
+      <div class="page" id="page-approved">
+        <div class="search-wrap">
+          <input class="search-input" type="search" placeholder="Search approved receipts..." oninput="filterApproved(this.value)" autocomplete="off" />
+        </div>
+        <div class="receipt-list" id="approved-list"></div>
+
+        <!-- Export panel -->
+        <div class="card" style="margin-top:14px;">
+          <div class="card-header">
+            <span class="card-title">Export and Reports</span>
+          </div>
+          <div class="card-body">
+            <div class="export-grid">
+              <div class="export-card" onclick="exportCSV()" role="button" tabindex="0">
+                <div class="export-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM8 13h8v2H8v-2zm0 4h5v2H8v-2z"/></svg>
+                </div>
+                <div class="export-card-label">Export CSV</div>
+                <div class="export-card-sub">For QuickBooks or Excel</div>
+              </div>
+              <div class="export-card" onclick="exportDOC()" role="button" tabindex="0">
+                <div class="export-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM8 12h8v1.5H8zm0 3h8v1.5H8zm0 3h5v1.5H8z"/></svg>
+                </div>
+                <div class="export-card-label">Export DOC</div>
+                <div class="export-card-sub">Word document, by job</div>
+              </div>
+              <div class="export-card" onclick="exportJSON()" role="button" tabindex="0">
+                <div class="export-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M5 3h2v2H5v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5h2v2H5c-1.07-.27-2-.9-2-2v-4a2 2 0 0 0-2-2H0v-2h1a2 2 0 0 0 2-2V5a2 2 0 0 1 2-2zm14 0a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1v2h-1a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-2v-2h2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5h-2V3h2z"/></svg>
+                </div>
+                <div class="export-card-label">Backup JSON</div>
+                <div class="export-card-sub">Full data backup</div>
+              </div>
+              <div class="export-card" onclick="printReport()" role="button" tabindex="0">
+                <div class="export-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 9V2h12v7H6zm0 5H4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2v6H6v-6zm2 2v2h8v-2H8zm0-8v2h8V8H8z"/></svg>
+                </div>
+                <div class="export-card-label">Print Report</div>
+                <div class="export-card-sub">Print-ready, by job</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="page-bottom-pad"></div>
+      </div>
+
+      <!-- ── PAGE: SCHEDULE ── -->
+      <div class="page" id="page-schedule">
+
+        <!-- Today's jobs card — visible to all -->
+        <div class="card" id="today-jobs-card" style="margin-bottom:14px;">
+          <div class="card-header">
+            <span class="card-title">Today's Jobs</span>
+            <span class="card-subtitle" id="today-date-label"></span>
+          </div>
+          <div class="card-body" id="today-jobs-body"></div>
+        </div>
+
+        <!-- Add to schedule — admin only -->
+        <div class="card" id="schedule-admin-card" style="margin-bottom:14px;display:none;">
+          <div class="card-header">
+            <span class="card-title">Assign Job to Date</span>
+          </div>
+          <div class="card-body">
+            <div class="field-row-two">
+              <div class="field-group">
+                <label class="field-label">Date</label>
+                <input class="field-input" id="sched-date" type="date" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Job</label>
+                <select class="field-input field-select" id="sched-job-select"></select>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="addScheduleEntry()" style="width:100%;">Add to Schedule</button>
+          </div>
+        </div>
+
+        <!-- Calendar month view -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Job Schedule</span>
+            <div class="month-nav">
+              <button class="btn btn-outline btn-sm" onclick="schedMonthPrev()">Prev</button>
+              <span class="month-label" id="month-label"></span>
+              <button class="btn btn-outline btn-sm" onclick="schedMonthNext()">Next</button>
+            </div>
+          </div>
+          <div class="card-body" id="schedule-calendar"></div>
+        </div>
+        <div class="page-bottom-pad"></div>
+      </div>
+
+      <!-- ── PAGE: SETTINGS ── -->
+      <div class="page" id="page-settings">
+        <div class="settings-wrapper">
+
+          <!-- OCR Settings -->
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-header"><span class="card-title">OCR Engine</span></div>
+            <div class="card-body">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Auto-extract on photo upload</div>
+                  <div class="settings-row-sub">Run Tesseract.js OCR automatically when a photo is selected</div>
+                </div>
+                <button class="toggle-btn on" id="toggle-auto-ocr" onclick="toggleSetting('autoOCR', this)"></button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">OCR language</div>
+                  <div class="settings-row-sub">English (fixed — no API key required)</div>
+                </div>
+                <span style="font-size:12px;font-weight:700;color:var(--green);">Free / Local</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jobs -->
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-header"><span class="card-title">Job Management</span></div>
+            <div class="card-body">
+              <div id="jobs-list-settings" style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px;"></div>
+              <div style="display:flex;gap:7px;">
+                <input class="field-input" id="new-job-input" type="text" placeholder="New job name..." style="flex:1;" />
+                <button class="btn btn-primary btn-sm" onclick="addJob()">Add</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Account Administration — admin only -->
+          <div class="card" id="account-admin-card" style="margin-bottom:14px;display:none;">
+            <div class="card-header"><span class="card-title">Account Administration</span></div>
+            <div class="card-body">
+
+              <!-- Existing users table -->
+              <div class="settings-section-title">Registered Users</div>
+              <div style="overflow-x:auto;margin-bottom:16px;">
+                <table class="users-table" id="users-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Username</th>
+                      <th>Role</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="users-table-body"></tbody>
+                </table>
+              </div>
+
+              <!-- Add new user form -->
+              <div class="settings-section-title">Add New User</div>
+              <div class="add-user-form">
+                <div class="field-row-two">
+                  <div class="field-group">
+                    <label class="field-label">Full Name</label>
+                    <input class="field-input" id="new-user-name" type="text" placeholder="Full name" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Username</label>
+                    <input class="field-input" id="new-user-username" type="text" placeholder="username" autocapitalize="none" />
+                  </div>
+                </div>
+                <div class="field-row-two">
+                  <div class="field-group">
+                    <label class="field-label">Password</label>
+                    <input class="field-input" id="new-user-password" type="password" placeholder="Password" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label">Role</label>
+                    <select class="field-input field-select" id="new-user-role">
+                      <option value="worker">Worker</option>
+                      <option value="accountant">Accountant</option>
+                      <option value="owner">Owner</option>
+                    </select>
+                  </div>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="addUser()">Register User</button>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Change own password -->
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-header"><span class="card-title">Change My Password</span></div>
+            <div class="card-body">
+              <div class="field-group">
+                <label class="field-label">Current Password</label>
+                <input class="field-input" id="cp-current" type="password" placeholder="Current password" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">New Password</label>
+                <input class="field-input" id="cp-new" type="password" placeholder="New password" />
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="changeOwnPassword()">Update Password</button>
+            </div>
+          </div>
+
+          <!-- Data management -->
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-header"><span class="card-title">Data Management</span></div>
+            <div class="card-body">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Import JSON Backup</div>
+                  <div class="settings-row-sub">Restore receipts from a previous export</div>
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="importJSON()">Import</button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Export JSON Backup</div>
+                  <div class="settings-row-sub">Download a complete data backup</div>
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="exportJSON()">Export</button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Notifications</div>
+                  <div class="settings-row-sub">Browser alerts for approvals and new receipts</div>
+                </div>
+                <button class="toggle-btn" id="toggle-notifs" onclick="requestNotificationPermission(this)"></button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Clear All Receipts</div>
+                  <div class="settings-row-sub">Permanently remove all receipt data from this device</div>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="clearAllData()">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schedule management (admin only) -->
+          <div class="card" id="schedule-settings-card" style="margin-bottom:14px;display:none;">
+            <div class="card-header"><span class="card-title">Schedule Verification</span></div>
+            <div class="card-body">
+              <div id="schedule-summary"></div>
+              <button class="btn btn-outline btn-sm" onclick="switchTab('schedule')" style="margin-top:10px;">Go to Full Schedule</button>
+            </div>
+          </div>
+
+          <!-- AI Integration Settings -->
+          <div class="card" style="margin-bottom:14px;">
+            <div class="card-header"><span class="card-title">AI Integration Settings</span></div>
+            <div class="card-body">
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Processing Pipeline</div>
+                  <div class="settings-row-sub">Step 1: Tesseract.js OCR (free, local). Step 2: Claude AI cleanup (requires key below).</div>
+                </div>
+                <span style="font-size:12px;font-weight:700;color:var(--blue);">Hybrid</span>
+              </div>
+              <div class="field-group" style="margin-top:10px;">
+                <label class="field-label" for="claude-api-key-input">Claude API Key</label>
+                <div class="password-wrap">
+                  <input
+                    class="field-input"
+                    id="claude-api-key-input"
+                    type="password"
+                    placeholder="sk-ant-..."
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    style="padding-right:52px;"
+                  />
+                  <button
+                    type="button"
+                    class="password-toggle"
+                    id="claude-key-toggle"
+                    onclick="toggleClaudeKeyVisibility()"
+                    style="color:var(--muted);"
+                  >Show</button>
+                </div>
+                <div style="font-size:10px;color:var(--muted);margin-top:5px;line-height:1.5;">
+                  Your key is saved only in this browser's localStorage and is never transmitted except directly to the Anthropic API.
+                  Leave blank to use local OCR only at no cost.
+                </div>
+              </div>
+              <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+                <button class="btn btn-primary btn-sm" onclick="saveClaudeApiKey()">Save API Settings</button>
+                <button class="btn btn-outline btn-sm" onclick="clearClaudeApiKey()">Clear Key</button>
+                <span class="api-key-status" id="api-key-status"></span>
+              </div>
+              <div class="settings-row" style="margin-top:10px;">
+                <div>
+                  <div class="settings-row-label">Use Claude AI cleanup after OCR</div>
+                  <div class="settings-row-sub">Sends OCR text to Claude for structured JSON extraction. Costs tokens. Requires key above.</div>
+                </div>
+                <button class="toggle-btn" id="toggle-use-claude" onclick="toggleSetting('useClaude', this)"></button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Claude model</div>
+                  <div class="settings-row-sub">claude-3-haiku-20240307 (fastest, lowest cost per receipt)</div>
+                </div>
+                <span style="font-size:11px;font-weight:700;color:var(--muted);">Haiku</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <div class="page-bottom-pad"></div>
+      </div>
+
+    </main><!-- /page-container -->
+  </div><!-- /screen-app -->
+
+  <!-- Hidden canvas for camera capture -->
+  <canvas id="capture-canvas" style="display:none;" aria-hidden="true"></canvas>
+
+  <!-- Hidden JSON import file input -->
+  <input type="file" id="json-import-input" accept=".json" style="display:none;" onchange="handleJSONImport(event)" />
+
+
+  <!-- Tesseract.js OCR engine (must load before script.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Main application script -->
+  <script src="script.js" defer></script>
+
+</body>
+</html>
